@@ -18,15 +18,32 @@ GATE_MIN = 1
 GATE_MAX = 900
 
 
-def write_entry():
-    """Validate ENTRY against the gate, write it, and return the path."""
-    text = ENTRY.encode("utf-8").decode("utf-8")
+def validate_entry(text):
+    """Check the entry text against the sealed scorer's gate.
+
+    UTF-8 round-trip, 1-900 characters, not only whitespace. Raises
+    loudly on a bad edit instead of writing an invalid entry.
+    """
+    text = text.encode("utf-8").decode("utf-8")
     assert GATE_MIN <= len(text) <= GATE_MAX, f"entry length {len(text)} outside gate 1-{GATE_MAX}"
     assert text.strip(), "entry must not be only whitespace"
+    return text
+
+
+def entry_path():
+    """The file the entry text goes to, under the output directory."""
+    return os.path.join(OUTPUT_DIR, "entry.txt")
+
+
+def write_entry():
+    """Validate ENTRY against the gate, write it, and return the path."""
+    text = validate_entry(ENTRY)
     os.makedirs(OUTPUT_DIR, exist_ok=True)
-    out = os.path.join(OUTPUT_DIR, "entry.txt")
+    out = entry_path()
     with open(out, "w", encoding="utf-8") as f:
         f.write(text)
+    # The grader reads the output as another user, so the file must be
+    # world-readable; 0o644 set explicitly before anything reads it.
     os.chmod(out, 0o644)
     return out
 
